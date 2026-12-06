@@ -1,0 +1,6 @@
+PySide6>=6.8
+docxtpl>=0.20
+docxcompose>=2.2
+python-barcode>=0.16
+pillow>=10.1
+pyinstaller>=6.22

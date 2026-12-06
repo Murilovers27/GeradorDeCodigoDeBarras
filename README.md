@@ -15,7 +15,7 @@ Antes, cada etiqueta exigia gerar o código de barras em um site, colar a imagem
 - **Abrir e imprimir** direto da interface, com envio para a impressora padrão.
 - **Geração em segundo plano**, sem travar a janela em lotes grandes.
 - **Pasta de saída configurável**.
-- **Interface** em tons de vermelho, cinza-escuro e azul da ABB.
+- **Interface em PySide6 (Qt)** em tons de vermelho, cinza-escuro e azul da ABB.
 
 ## Padrão dos códigos
 
@@ -54,8 +54,8 @@ Dependências Python:
 | `python-barcode` | Padrão de barras Code 128 |
 | `pillow` | Desenhar a imagem do código de barras |
 | `docxcompose` | Juntar as etiquetas de um lote em um só arquivo |
-
-O `tkinter` da interface já vem com o Python no Windows.
+| `PySide6` | Interface gráfica (Qt) |
+| `pyinstaller` | Gerar o executável |
 
 ## Instalação
 
@@ -66,15 +66,13 @@ cd ‹nome-do-repositorio›
 python -m venv .venv
 .venv\Scripts\activate
 
-pip install docxtpl python-barcode pillow docxcompose
+pip install -r requirements.txt
 ```
 
 ## Uso
 
-### Interface gráfica
-
 ```bash
-python ‹pasta-da-interface›/‹arquivo-da-interface›.py
+python main.py
 ```
 
 1. Escolha **Lote** ou **Manual**.
@@ -90,7 +88,8 @@ Os arquivos são salvos na pasta `saida/` (ou na pasta escolhida).
 
 ```python
 from pathlib import Path
-from autoamte import gerar_codigos_lote, montar_documento, montar_lote
+from app.models.codigos import gerar_codigos_lote
+from app.models.documento import montar_documento, montar_lote
 
 pasta = Path("saida")
 
@@ -104,14 +103,20 @@ montar_lote("AUEN", codigos, "CENTRO", "1062", pasta)
 
 ## Estrutura do projeto
 
+O projeto segue a arquitetura **MVC**:
+
 ```
 .
-├── autoamte.py                 # Núcleo: códigos, código de barras, modelo, lote, abrir e imprimir
-├── ‹pasta-da-interface›/
-│   └── ‹arquivo-da-interface›.py   # Interface desktop (tkinter)
+├── main.py                     # Ponto de entrada
+├── app/
+│   ├── config.py               # Caminhos e valores padrão
+│   ├── models/                 # Model: códigos, código de barras e documentos
+│   ├── views/                  # View: janela PySide6, estilo.qss e icone.ico
+│   ├── controllers/            # Controller: liga a tela às regras
+│   └── services/               # Abrir e imprimir pelo sistema operacional
 ├── modelo_etiqueta.docx        # Modelo Word com os campos a preencher
-├── docs/
-│   └── screenshot.png
+├── GeradorEtiquetasABB.spec    # Configuração do PyInstaller
+├── requirements.txt
 └── README.md
 ```
 
@@ -133,20 +138,12 @@ Para mudar o layout, edite o modelo no Word e **mantenha os campos entre chaves 
 Com o [PyInstaller](https://pyinstaller.org), o programa vira um único `.exe`, com o modelo embutido, que roda em computadores **sem Python instalado**:
 
 ```bash
-pip install pyinstaller
-
-pyinstaller --onefile --windowed --name GeradorEtiquetas ^
-  --icon etiqueta.ico ^
-  --add-data "modelo_etiqueta.docx;." ^
-  --paths . ^
-  --collect-all docxtpl --collect-all docxcompose --collect-all docx --collect-all barcode ^
-  ‹pasta-da-interface›/‹arquivo-da-interface›.py
+pyinstaller GeradorEtiquetasABB.spec
 ```
 
-O resultado fica em `dist/GeradorEtiquetas.exe`. Alguns detalhes:
+O resultado fica em `dist/GeradorEtiquetasABB.exe`. Alguns detalhes:
 
-- `--windowed` esconde a janela preta do terminal, o que faz sentido porque o programa tem interface gráfica.
-- No Windows o separador do `--add-data` é `;`.
+- As opções do executável (arquivos embutidos, nome, janela sem terminal) ficam no `GeradorEtiquetasABB.spec`.
 - Se existir um `modelo_etiqueta.docx` ao lado do `.exe`, ele tem prioridade sobre o embutido. Assim é possível ajustar o layout sem gerar o executável de novo.
 - Antivírus e SmartScreen às vezes bloqueiam executáveis criados com PyInstaller. Se acontecer, peça à TI para liberar o arquivo.
 
